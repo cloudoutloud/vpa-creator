@@ -84,7 +84,7 @@ func main() {
 	var enableHTTP2 bool
 	var tlsOpts []func(*tls.Config)
 	var enableDeploymentVPA, enableStatefulSetVPA, enableDaemonSetVPA bool
-	var vpaControlledValues string
+	var vpaUpdateMode, vpaControlledValues string
 	flag.StringVar(&metricsAddr, "metrics-bind-address", "0", "The address the metrics endpoint binds to. "+
 		"Use :8443 for HTTPS or :8080 for HTTP, or leave as 0 to disable the metrics service.")
 	flag.StringVar(&probeAddr, "health-probe-bind-address", ":8081", "The address the probe endpoint binds to.")
@@ -108,6 +108,8 @@ func main() {
 		"If set, create VPAs for StatefulSets.")
 	flag.BoolVar(&enableDaemonSetVPA, "enable-daemonset-vpa", true,
 		"If set, create VPAs for DaemonSets.")
+	flag.StringVar(&vpaUpdateMode, "vpa-default-update-mode", string(vpav1.UpdateModeOff),
+		"Default update mode for workloads without an update-mode annotation. Valid values: "+controller.ValidUpdateModes+".")
 	flag.StringVar(&vpaControlledValues, "vpa-controlled-values", string(vpav1.ContainerControlledValuesRequestsAndLimits),
 		"Values controlled by VPA when update mode applies resources. "+
 			"Valid values: "+validControlledValues+".")
@@ -118,6 +120,13 @@ func main() {
 	flag.Parse()
 
 	ctrl.SetLogger(zap.New(zap.UseFlagOptions(&opts)))
+
+	updateMode, ok := controller.ParseUpdateMode(vpaUpdateMode)
+	if !ok {
+		setupLog.Error(nil, "invalid default VPA update mode",
+			"value", vpaUpdateMode, "validValues", controller.ValidUpdateModes)
+		os.Exit(1)
+	}
 
 	controlledValues, ok := parseControlledValues(vpaControlledValues)
 	if !ok {
@@ -240,13 +249,12 @@ func main() {
 		os.Exit(1)
 	}
 
+	vpaConfig := controller.VPAConfig{UpdateMode: updateMode, ControlledValues: controlledValues}
 	if enableDeploymentVPA {
 		if err := (&controller.DeploymentReconciler{
-			Client: mgr.GetClient(),
-			Scheme: mgr.GetScheme(),
-			VPAConfig: controller.VPAConfig{
-				ControlledValues: controlledValues,
-			},
+			Client:    mgr.GetClient(),
+			Scheme:    mgr.GetScheme(),
+			VPAConfig: vpaConfig,
 		}).SetupWithManager(mgr); err != nil {
 			setupLog.Error(err, "unable to create controller", "controller", "DeploymentReconciler")
 			os.Exit(1)
@@ -255,11 +263,9 @@ func main() {
 
 	if enableStatefulSetVPA {
 		if err := (&controller.StatefulSetReconciler{
-			Client: mgr.GetClient(),
-			Scheme: mgr.GetScheme(),
-			VPAConfig: controller.VPAConfig{
-				ControlledValues: controlledValues,
-			},
+			Client:    mgr.GetClient(),
+			Scheme:    mgr.GetScheme(),
+			VPAConfig: vpaConfig,
 		}).SetupWithManager(mgr); err != nil {
 			setupLog.Error(err, "unable to create controller", "controller", "StatefulSetReconciler")
 			os.Exit(1)
@@ -268,11 +274,9 @@ func main() {
 
 	if enableDaemonSetVPA {
 		if err := (&controller.DaemonSetReconciler{
-			Client: mgr.GetClient(),
-			Scheme: mgr.GetScheme(),
-			VPAConfig: controller.VPAConfig{
-				ControlledValues: controlledValues,
-			},
+			Client:    mgr.GetClient(),
+			Scheme:    mgr.GetScheme(),
+			VPAConfig: vpaConfig,
 		}).SetupWithManager(mgr); err != nil {
 			setupLog.Error(err, "unable to create controller", "controller", "DaemonSetReconciler")
 			os.Exit(1)

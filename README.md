@@ -6,9 +6,8 @@ This is just a controller not an operator, there are no defined custom CRD's.
 
 ## Description
 
-Will watch for Deployments, StatefulSets, and DaemonSets and create a Vertical Pod Autoscaler (VPA) for each resource in update mode off.
-
-VPA's are deployed as update mode off, to be used to gain insights on right sizing CPU/Mem requests for workloads.
+By default, each Vertical Pod Autoscaler (VPA) runs in `Off` mode so you can review
+its CPU and memory recommendations before enabling automatic updates.
 
 VPA behavior can be configured per resource with annotations on the workload
 object metadata or on the workload pod template metadata. When both are set,
@@ -16,7 +15,7 @@ the workload object annotation takes precedence for that annotation key.
 
 | Annotation | Format | Generated VPA field | Notes |
 | --- | --- | --- | --- |
-| `vpa-creator.cornfeedhobo/update-mode` | `Off`, `Initial`, `Recreate`, `InPlaceOrRecreate`, or `InPlace` | `spec.updatePolicy.updateMode` | Resources without this annotation remain `Off`. |
+| `vpa-creator.cornfeedhobo/update-mode` | `Off`, `Initial`, `Recreate`, `InPlaceOrRecreate`, or `InPlace` | `spec.updatePolicy.updateMode` | Uses the controller default when omitted. |
 | `vpa-creator.cornfeedhobo/min-replicas` | Positive integer, for example `1` | `spec.updatePolicy.minReplicas` | Overrides the VPA updater's global minimum replica safety check for this VPA. |
 | `vpa-creator.cornfeedhobo/controlled-resources` | Comma-separated resource names, for example `cpu,memory` | `spec.resourcePolicy.containerPolicies[0].controlledResources` | Applies to the wildcard `*` container policy. |
 | `vpa-creator.cornfeedhobo/min-allowed` | Comma-separated resource list, for example `cpu=100m,memory=128Mi` | `spec.resourcePolicy.containerPolicies[0].minAllowed` | Applies to the wildcard `*` container policy. |

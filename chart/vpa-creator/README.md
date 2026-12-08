@@ -27,7 +27,7 @@ takes precedence for the same annotation key.
 
 | Annotation | Format | Generated VPA field | Notes |
 | --- | --- | --- | --- |
-| `vpa-creator.cornfeedhobo/update-mode` | `Off`, `Initial`, `Recreate`, `InPlaceOrRecreate`, or `InPlace` | `spec.updatePolicy.updateMode` | Resources without this annotation remain `Off`. |
+| `vpa-creator.cornfeedhobo/update-mode` | `Off`, `Initial`, `Recreate`, `InPlaceOrRecreate`, or `InPlace` | `spec.updatePolicy.updateMode` | Uses the controller default when omitted. |
 | `vpa-creator.cornfeedhobo/min-replicas` | Positive integer, for example `1` | `spec.updatePolicy.minReplicas` | Overrides the VPA updater's global minimum replica safety check for this VPA. |
 | `vpa-creator.cornfeedhobo/controlled-resources` | Comma-separated resource names, for example `cpu,memory` | `spec.resourcePolicy.containerPolicies[0].controlledResources` | Applies to the wildcard `*` container policy. |
 | `vpa-creator.cornfeedhobo/min-allowed` | Comma-separated resource list, for example `cpu=100m,memory=128Mi` | `spec.resourcePolicy.containerPolicies[0].minAllowed` | Applies to the wildcard `*` container policy. |

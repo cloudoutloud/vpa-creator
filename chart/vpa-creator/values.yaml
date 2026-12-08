@@ -36,6 +36,7 @@ vpa:
     deployments: true
     statefulsets: true
     daemonsets: true
+  defaultUpdateMode: "Off"
   controlledValues: "RequestsAndLimits"
 
 metrics:

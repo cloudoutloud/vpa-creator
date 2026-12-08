@@ -53,6 +53,7 @@ spec:
             - --enable-deployment-vpa={{ .Values.vpa.enabled.deployments }}
             - --enable-statefulset-vpa={{ .Values.vpa.enabled.statefulsets }}
             - --enable-daemonset-vpa={{ .Values.vpa.enabled.daemonsets }}
+            - --vpa-default-update-mode={{ .Values.vpa.defaultUpdateMode }}
             - --vpa-controlled-values={{ .Values.vpa.controlledValues }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}

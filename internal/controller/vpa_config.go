@@ -67,7 +67,7 @@ func ConfigForAnnotations(annotations map[string]string, config VPAConfig) (VPAC
 		}
 
 		config.UpdateMode = parsed
-	} else {
+	} else if config.UpdateMode == "" {
 		config.UpdateMode = vpav1.UpdateModeOff
 	}
 

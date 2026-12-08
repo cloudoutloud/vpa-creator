@@ -209,19 +209,19 @@ func TestParseResourceListAnnotationRejectsInvalidValues(t *testing.T) {
 	}
 }
 
-func TestConfigForObjectDefaultsUpdateModeToOffWithoutAnnotation(t *testing.T) {
+func TestConfigForObjectUsesConfiguredDefaultWithoutAnnotation(t *testing.T) {
 	deploy := &appsv1.Deployment{}
 
 	config, err := ConfigForObject(deploy, VPAConfig{
-		UpdateMode:       vpav1.UpdateModeRecreate,
+		UpdateMode:       vpav1.UpdateModeInPlace,
 		ControlledValues: vpav1.ContainerControlledValuesRequestsOnly,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if config.UpdateMode != vpav1.UpdateModeOff {
-		t.Fatalf("expected update mode %q, got %q", vpav1.UpdateModeOff, config.UpdateMode)
+	if config.UpdateMode != vpav1.UpdateModeInPlace {
+		t.Fatalf("expected update mode %q, got %q", vpav1.UpdateModeInPlace, config.UpdateMode)
 	}
 	if config.ControlledValues != vpav1.ContainerControlledValuesRequestsOnly {
 		t.Fatalf("expected controlled values %q, got %q",
@@ -231,22 +231,22 @@ func TestConfigForObjectDefaultsUpdateModeToOffWithoutAnnotation(t *testing.T) {
 	}
 }
 
-func TestConfigForObjectUsesUpdateModeAnnotation(t *testing.T) {
+func TestConfigForObjectCanOverrideDefaultWithOff(t *testing.T) {
 	deploy := &appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{
 			Annotations: map[string]string{
-				UpdateModeAnnotation: string(vpav1.UpdateModeInPlaceOrRecreate),
+				UpdateModeAnnotation: string(vpav1.UpdateModeOff),
 			},
 		},
 	}
 
-	config, err := ConfigForObject(deploy, VPAConfig{})
+	config, err := ConfigForObject(deploy, VPAConfig{UpdateMode: vpav1.UpdateModeInPlace})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if config.UpdateMode != vpav1.UpdateModeInPlaceOrRecreate {
-		t.Fatalf("expected update mode %q, got %q", vpav1.UpdateModeInPlaceOrRecreate, config.UpdateMode)
+	if config.UpdateMode != vpav1.UpdateModeOff {
+		t.Fatalf("expected update mode %q, got %q", vpav1.UpdateModeOff, config.UpdateMode)
 	}
 }
 
