@@ -3,17 +3,14 @@ kind: Deployment
 metadata:
   name: {{ include "vpa-creator.controllerName" . }}
   namespace: {{ include "vpa-creator.namespace" . }}
-  labels:
-    {{- include "vpa-creator.labels" . | nindent 4 }}
+  labels: {{- include "vpa-creator.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
-    matchLabels:
-      {{- include "vpa-creator.selectorLabels" . | nindent 6 }}
+    matchLabels: {{- include "vpa-creator.selectorLabels" . | nindent 6 }}
   template:
     metadata:
-      annotations:
-        {{- toYaml .Values.podAnnotations | nindent 8 }}
+      annotations: {{- toYaml .Values.podAnnotations | nindent 8 }}
       labels:
         {{- include "vpa-creator.selectorLabels" . | nindent 8 }}
         {{- with .Values.podLabels }}
@@ -22,11 +19,9 @@ spec:
     spec:
       serviceAccountName: {{ include "vpa-creator.serviceAccountName" . }}
       {{- with .Values.imagePullSecrets }}
-      imagePullSecrets:
-        {{- toYaml . | nindent 8 }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
       {{- end }}
-      securityContext:
-        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      securityContext: {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
         - name: controller
           image: "{{ required "image.repository is required" .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
@@ -55,14 +50,10 @@ spec:
             - --enable-daemonset-vpa={{ .Values.vpa.enabled.daemonsets }}
             - --vpa-default-update-mode={{ .Values.vpa.defaultUpdateMode }}
             - --vpa-controlled-values={{ .Values.vpa.controlledValues }}
-          securityContext:
-            {{- toYaml .Values.securityContext | nindent 12 }}
-          livenessProbe:
-            {{- toYaml .Values.livenessProbe | nindent 12 }}
-          readinessProbe:
-            {{- toYaml .Values.readinessProbe | nindent 12 }}
-          resources:
-            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext: {{- toYaml .Values.securityContext | nindent 12 }}
+          livenessProbe: {{- toYaml .Values.livenessProbe | nindent 12 }}
+          readinessProbe: {{- toYaml .Values.readinessProbe | nindent 12 }}
+          resources: {{- toYaml .Values.resources | nindent 12 }}
           {{- if and .Values.metrics.enabled .Values.metrics.certificates.enabled }}
           volumeMounts:
             - mountPath: {{ .Values.metrics.certificates.mountPath }}
@@ -84,15 +75,12 @@ spec:
                 path: {{ .Values.metrics.certificates.certKey }}
       {{- end }}
       {{- with .Values.nodeSelector }}
-      nodeSelector:
-        {{- toYaml . | nindent 8 }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
       {{- end }}
       {{- with .Values.affinity }}
-      affinity:
-        {{- toYaml . | nindent 8 }}
+      affinity: {{- toYaml . | nindent 8 }}
       {{- end }}
       {{- with .Values.tolerations }}
-      tolerations:
-        {{- toYaml . | nindent 8 }}
+      tolerations: {{- toYaml . | nindent 8 }}
       {{- end }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
