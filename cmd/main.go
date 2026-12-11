@@ -48,21 +48,6 @@ var (
 	setupLog = ctrl.Log.WithName("setup")
 )
 
-const (
-	validControlledValues = "RequestsAndLimits, RequestsOnly"
-)
-
-func parseControlledValues(value string) (vpav1.ContainerControlledValues, bool) {
-	switch vpav1.ContainerControlledValues(value) {
-	case vpav1.ContainerControlledValuesRequestsAndLimits:
-		return vpav1.ContainerControlledValuesRequestsAndLimits, true
-	case vpav1.ContainerControlledValuesRequestsOnly:
-		return vpav1.ContainerControlledValuesRequestsOnly, true
-	default:
-		return "", false
-	}
-}
-
 func init() {
 	utilruntime.Must(clientgoscheme.AddToScheme(scheme))
 
@@ -111,8 +96,8 @@ func main() {
 	flag.StringVar(&vpaUpdateMode, "vpa-default-update-mode", string(vpav1.UpdateModeOff),
 		"Default update mode for workloads without an update-mode annotation. Valid values: "+controller.ValidUpdateModes+".")
 	flag.StringVar(&vpaControlledValues, "vpa-controlled-values", string(vpav1.ContainerControlledValuesRequestsAndLimits),
-		"Values controlled by VPA when update mode applies resources. "+
-			"Valid values: "+validControlledValues+".")
+		"Default controlled values for workloads without a controlled-values annotation. "+
+			"Valid values: "+controller.ValidControlledValues+".")
 	opts := zap.Options{
 		Development: true,
 	}
@@ -128,11 +113,11 @@ func main() {
 		os.Exit(1)
 	}
 
-	controlledValues, ok := parseControlledValues(vpaControlledValues)
+	controlledValues, ok := controller.ParseControlledValues(vpaControlledValues)
 	if !ok {
 		setupLog.Error(nil, "invalid VPA controlled values",
 			"value", vpaControlledValues,
-			"validValues", validControlledValues)
+			"validValues", controller.ValidControlledValues)
 		os.Exit(1)
 	}
 

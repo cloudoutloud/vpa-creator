@@ -22,9 +22,11 @@ const (
 	UpdateModeAnnotation           = "vpa-creator.cornfeedhobo/update-mode"
 	MinReplicasAnnotation          = "vpa-creator.cornfeedhobo/min-replicas"
 	ControlledResourcesAnnotation  = "vpa-creator.cornfeedhobo/controlled-resources"
+	ControlledValuesAnnotation     = "vpa-creator.cornfeedhobo/controlled-values"
 	MinAllowedAnnotation           = "vpa-creator.cornfeedhobo/min-allowed"
 	MaxAllowedAnnotation           = "vpa-creator.cornfeedhobo/max-allowed"
 	ValidUpdateModes               = "Off, Initial, Recreate, InPlaceOrRecreate, InPlace"
+	ValidControlledValues          = "RequestsAndLimits, RequestsOnly"
 	ValidContainerResourcePolicyKV = "must be a comma-separated resource list, for example: cpu=100m,memory=128Mi"
 )
 
@@ -81,6 +83,15 @@ func ConfigForAnnotations(annotations map[string]string, config VPAConfig) (VPAC
 		config.MinReplicas = &parsed
 	}
 
+	if value, ok := annotations[ControlledValuesAnnotation]; ok {
+		parsed, valid := ParseControlledValues(value)
+		if !valid {
+			return VPAConfig{}, fmt.Errorf("invalid %s annotation value %q, must be one of: %s",
+				ControlledValuesAnnotation, value, ValidControlledValues)
+		}
+		config.ControlledValues = parsed
+	}
+
 	controlledResources, ok := annotations[ControlledResourcesAnnotation]
 	if ok {
 		parsed, err := ParseControlledResources(controlledResources)
@@ -126,6 +137,15 @@ func ParseUpdateMode(value string) (vpav1.UpdateMode, bool) {
 		return vpav1.UpdateModeInPlaceOrRecreate, true
 	case string(vpav1.UpdateModeInPlace):
 		return vpav1.UpdateModeInPlace, true
+	default:
+		return "", false
+	}
+}
+
+func ParseControlledValues(value string) (vpav1.ContainerControlledValues, bool) {
+	switch parsed := vpav1.ContainerControlledValues(value); parsed {
+	case vpav1.ContainerControlledValuesRequestsAndLimits, vpav1.ContainerControlledValuesRequestsOnly:
+		return parsed, true
 	default:
 		return "", false
 	}

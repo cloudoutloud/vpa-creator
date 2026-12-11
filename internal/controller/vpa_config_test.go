@@ -301,6 +301,7 @@ func TestConfigForObjectUsesContainerResourcePolicyAnnotations(t *testing.T) {
 func TestConfigForObjectOrPodTemplateUsesPodTemplateAnnotation(t *testing.T) {
 	deploy := &appsv1.Deployment{}
 	podTemplateAnnotations := map[string]string{
+		ControlledValuesAnnotation:    string(vpav1.ContainerControlledValuesRequestsOnly),
 		UpdateModeAnnotation:          string(vpav1.UpdateModeInPlaceOrRecreate),
 		MinReplicasAnnotation:         "1",
 		ControlledResourcesAnnotation: cpuMemoryResourcesAnnotation,
@@ -308,10 +309,13 @@ func TestConfigForObjectOrPodTemplateUsesPodTemplateAnnotation(t *testing.T) {
 		MaxAllowedAnnotation:          cpuMemoryMaxAllowedAnnotationValue,
 	}
 
-	config, err := ConfigForObjectOrPodTemplate(deploy, podTemplateAnnotations, VPAConfig{})
+	config, err := ConfigForObjectOrPodTemplate(deploy, podTemplateAnnotations, VPAConfig{
+		ControlledValues: vpav1.ContainerControlledValuesRequestsAndLimits,
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
+	assertRequestsOnlyPolicy(t, NewVPA("app-vpa", "default", "Deployment", "app", config))
 
 	if config.UpdateMode != vpav1.UpdateModeInPlaceOrRecreate {
 		t.Fatalf("expected update mode %q, got %q", vpav1.UpdateModeInPlaceOrRecreate, config.UpdateMode)
@@ -336,6 +340,7 @@ func TestConfigForObjectOrPodTemplatePrefersObjectAnnotation(t *testing.T) {
 	deploy := &appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{
 			Annotations: map[string]string{
+				ControlledValuesAnnotation:    string(vpav1.ContainerControlledValuesRequestsAndLimits),
 				UpdateModeAnnotation:          string(vpav1.UpdateModeInitial),
 				MinReplicasAnnotation:         "2",
 				ControlledResourcesAnnotation: "memory",
@@ -345,6 +350,7 @@ func TestConfigForObjectOrPodTemplatePrefersObjectAnnotation(t *testing.T) {
 		},
 	}
 	podTemplateAnnotations := map[string]string{
+		ControlledValuesAnnotation:    string(vpav1.ContainerControlledValuesRequestsOnly),
 		UpdateModeAnnotation:          string(vpav1.UpdateModeInPlaceOrRecreate),
 		MinReplicasAnnotation:         "1",
 		ControlledResourcesAnnotation: cpuMemoryResourcesAnnotation,
@@ -352,9 +358,14 @@ func TestConfigForObjectOrPodTemplatePrefersObjectAnnotation(t *testing.T) {
 		MaxAllowedAnnotation:          cpuMemoryMaxAllowedAnnotationValue,
 	}
 
-	config, err := ConfigForObjectOrPodTemplate(deploy, podTemplateAnnotations, VPAConfig{})
+	config, err := ConfigForObjectOrPodTemplate(deploy, podTemplateAnnotations, VPAConfig{
+		ControlledValues: vpav1.ContainerControlledValuesRequestsOnly,
+	})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if config.ControlledValues != vpav1.ContainerControlledValuesRequestsAndLimits {
+		t.Fatalf("expected workload to override controlled values, got %q", config.ControlledValues)
 	}
 
 	if config.UpdateMode != vpav1.UpdateModeInitial {
@@ -437,6 +448,9 @@ func TestConfigForObjectRejectsInvalidMinReplicasAnnotation(t *testing.T) {
 
 func TestConfigForObjectRejectsInvalidContainerResourcePolicyAnnotation(t *testing.T) {
 	tests := map[string]map[string]string{
+		"controlled-values": {
+			ControlledValuesAnnotation: "Invalid",
+		},
 		"controlled-resources": {
 			ControlledResourcesAnnotation: "",
 		},
@@ -512,6 +526,29 @@ func TestEnsureVPAUpdatesExistingSpec(t *testing.T) {
 	if len(actual.OwnerReferences) != 1 {
 		t.Fatalf("expected one owner reference, got %d", len(actual.OwnerReferences))
 	}
+}
+
+func TestRemovingControlledValuesAnnotationRestoresCLIPolicy(t *testing.T) {
+	defaults := VPAConfig{ControlledValues: vpav1.ContainerControlledValuesRequestsOnly}
+	deploy := &appsv1.Deployment{}
+	deploy.SetAnnotations(map[string]string{ControlledValuesAnnotation: "RequestsAndLimits"})
+
+	config, err := ConfigForObject(deploy, defaults)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vpa := NewVPA("app-vpa", "default", "Deployment", "app", config)
+	// An omitted resource policy uses the VPA API default, RequestsAndLimits.
+	if vpa.Spec.ResourcePolicy != nil {
+		t.Fatalf("expected the default VPA resource policy, got %#v", vpa.Spec.ResourcePolicy)
+	}
+
+	deploy.SetAnnotations(nil)
+	config, err = ConfigForObject(deploy, defaults)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertRequestsOnlyPolicy(t, NewVPA("app-vpa", "default", "Deployment", "app", config))
 }
 
 func assertRequestsOnlyPolicy(t *testing.T, vpa *vpav1.VerticalPodAutoscaler) {

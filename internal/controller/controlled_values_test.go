@@ -1,4 +1,4 @@
-package main
+package controller
 
 import (
 	"testing"
@@ -14,7 +14,7 @@ func TestParseControlledValuesAcceptsVPAEnumValues(t *testing.T) {
 
 	for value, expected := range tests {
 		t.Run(value, func(t *testing.T) {
-			actual, ok := parseControlledValues(value)
+			actual, ok := ParseControlledValues(value)
 			if !ok {
 				t.Fatal("expected controlled values to parse")
 			}
@@ -26,7 +26,7 @@ func TestParseControlledValuesAcceptsVPAEnumValues(t *testing.T) {
 }
 
 func TestParseControlledValuesRejectsUnknownValues(t *testing.T) {
-	if actual, ok := parseControlledValues("Unknown"); ok {
+	if actual, ok := ParseControlledValues("Unknown"); ok {
 		t.Fatalf("expected unknown controlled values to be rejected, got %q", actual)
 	}
 }
